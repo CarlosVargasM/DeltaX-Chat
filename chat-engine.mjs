@@ -6,6 +6,7 @@ export const SOURCES=Object.freeze({
  dyn:ROOT+"DeltaX-CoffeeProbability/main/data/sv05-dynacof-simulation.json",
  logistic:ROOT+"DeltaX-CoffeeProbability/main/data/sv05-logistic-simulation.json",
  agronomy:ROOT+"DeltaX-CoffeeProbability/main/data/sv05-agronomy-inputs.json",
+ cava:ROOT+"DeltaX-ImpactModels/main/results/cava-sv05.json",
  areaBasis:ROOT+"DeltaX-MRV/main/engine/DeltaX-Master-Area-Basis.json",
  wdi:ROOT+"DeltaX-FinancialIntelligence/main/docs/data/wdi-snapshot.json",
  mrv:"https://github.com/CarlosVargasM/DeltaX-MRV/blob/main/deploy/README.md",

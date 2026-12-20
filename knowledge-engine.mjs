@@ -1,10 +1,11 @@
-import {SOURCES,answer,normal,resolve,areaText} from "./chat-engine.mjs?v=5";
+import {SOURCES,answer,normal,resolve,areaText} from "./chat-engine.mjs?v=7";
 const tr=(lang,a,b)=>lang==="en"?b:a;
 const fmt=(n,lang,d=2)=>Number.isFinite(n)?n.toLocaleString(lang==="en"?"en-US":"es-SV",{maximumFractionDigits:d}):"—";
 const src=(key,label)=>({label,url:SOURCES[key]});
 const MASTER=src("master","MRV · Maestro de cooperativas");
 const AREA=src("areaBasis","MRV · Base de superficie");
 const AGR=src("agronomy","CoffeeProbability · MRV / NASA POWER / SoilGrids");
+const CAVA=src("cava","ImpactModels · FAO CAVA Python / MRV");
 const LOG=src("logistic","CoffeeProbability · Logístico Costa Rica 2024");
 const WDI=src("wdi","FinancialIntelligence · World Bank WDI");
 export const PROFILES=[
@@ -99,6 +100,21 @@ export function respond(query,state,contextId=null,lang="es",profile="general"){
   const metrics=[["NV.AGR.TOTL.KD.ZG","Crecimiento real del valor agregado agrícola","Real agricultural value-added growth","%"],["NV.AGR.TOTL.ZS","Valor agregado agrícola como % del PIB","Agricultural value added as % of GDP","%"],["NV.AGR.TOTL.CD","Valor agregado de agricultura, silvicultura y pesca","Agriculture, forestry and fishing value added","USD"]];
   const vals=metrics.flatMap(([k,es,en,unit])=>{const arr=Object.entries(d?.values?.[k]?.SLV??{}).filter(([y,v])=>/^\d{4}$/.test(y)&&Number.isFinite(v)).sort((a,b)=>b[0].localeCompare(a[0]));return arr.length?[tr(lang,es,en)+" ("+arr[0][0]+"): "+fmt(arr[0][1],lang)+" "+unit]:[]});
   return reply(vals.length?tr(lang,"El Salvador · contexto nacional, no ingresos de cooperativas:\n","El Salvador · national context, not cooperative receipts:\n")+vals.join("\n")+"\n"+tr(lang,"Fuente de consulta: ","Retrieved: ")+(d.retrievedAt??"—"):tr(lang,"La serie nacional no está disponible.","National series unavailable."),[WDI]);
+ }
+ if(row&&found.length<=1&&(/\bcava\b/.test(q)||(/\b202[56]\b/.test(q)&&/(lluvia|precipitacion|rain|clima|weather|temperatura|temperature)/.test(q)))&&!/(riesgo|risk|pronost|forecast|hoy|today|manana|tomorrow|radiacion|radiation|humedad|humidity|viento|wind)/.test(q)){
+  const d=state.cava,requested=q.match(/\b202[56]\b/g)??["2025","2026"];
+  const valid=d?.schema_version===1&&d.status==="native_archive_analysis"&&d.model==="cava-python"&&d.model_commit==="1556c61c62e839a571bb03b4399126469451c30e"&&d.territory===id&&d.country==="SV"&&d.period_kind==="historical_reference_cells"&&d.execution?.verified_means===16&&Array.isArray(d.records)&&d.records.length===2;
+  if(!valid)return reply(tr(lang,"No hay un resultado anual de CAVA verificado para esta cooperativa.","No verified annual CAVA result is available for this cooperative."),[CAVA],id);
+  const years=[...new Set(requested)], lines=[];
+  for(const r of d.records){
+    for(const y of years){
+      const p=r.years?.[y],t=p?.native_means?.T2M,w=p?.native_means?.PRECTOTCORR;
+      if(!p||!Number.isFinite(t?.value)||t.unit!=="degC"||!Number.isFinite(w?.value)||w.unit!=="mm/day"||!((y==="2025"&&p.days===365&&p.coverage==="full_year")||(y==="2026"&&p.days===120&&p.coverage==="partial_year")))continue;
+      lines.push(tr(lang,"Celda ","Cell ")+r.cell+" · "+y+(y==="2026"?tr(lang," (ene–abr, 120 días)"," (Jan–Apr, 120 days)"):"")+": "+fmt(t.value,lang)+" °C · "+fmt(w.value,lang)+" mm/"+tr(lang,"día","day"));
+    }
+  }
+  if(lines.length!==d.records.length*years.length)return reply(tr(lang,"El resultado anual de CAVA está incompleto.","The annual CAVA result is incomplete."),[CAVA],id);
+  return reply(row.name+"\n"+tr(lang,"Temperatura media y precipitación media diaria:","Mean temperature and mean daily rainfall:")+"\n"+lines.join("\n")+"\n"+tr(lang,"Son dos celdas regionales analizadas con CAVA Python; no mediciones de toda la finca ni proyecciones futuras.","Two regional cells analyzed by CAVA Python; not whole-farm measurements or future projections."),[CAVA],id);
  }
  if(row&&found.length<=1&&/(lluvia|precipitacion|rain|clima|weather|temperatura|temperature|radiacion|radiation|humedad|humidity|viento|wind)/.test(q)&&!/(riesgo|risk|pronost|forecast|hoy|today|manana|tomorrow)/.test(q)){
   const wx=state.agronomy?.territory===id?state.agronomy.weather:null;
