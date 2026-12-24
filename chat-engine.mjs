@@ -13,13 +13,12 @@ export const SOURCES=Object.freeze({
  ee:"https://github.com/CarlosVargasM/DeltaX-EarthEngine/blob/main/archive_api.py"
 });
 export const normal=s=>String(s??"").replaceAll("₂","2").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const known=Array.from({length:25},(_,i)=>"SV-"+String(i+1).padStart(2,"0"));
 const f=(n,lang)=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString(lang==="en"?"en-US":"es-SV",{maximumFractionDigits:3}):"—";
 const ES=(lang,a,b)=>lang==="en"?b:a;
 export function validateMaster(raw){
  if(!Array.isArray(raw))throw Error("Invalid master");
- const rows=raw.filter(r=>r?.country==="SV"&&known.includes(r.id));
- if(rows.length!==25||new Set(rows.map(r=>r.id)).size!==25||!rows.every(r=>typeof r.name==="string"&&r.name.trim()))throw Error("Invalid SV cooperative scope");
+ const counts=new Map();for(const r of raw)if(typeof r?.id==="string")counts.set(r.id,(counts.get(r.id)||0)+1);
+ const rows=raw.filter(r=>typeof r?.id==="string"&&r.id.trim()&&counts.get(r.id)===1&&typeof r.name==="string"&&r.name.trim());
  return rows.sort((a,b)=>a.id.localeCompare(b.id));
 }
 export async function loadJSON(url,fetcher=fetch){const r=await fetcher(url,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
@@ -30,7 +29,7 @@ export async function loadSources(fetcher=fetch){
  state.master=validateMaster(state.master);return state;
 }
 function has(q,re){return re.test(q)}
-export function resolve(q,rows){const n=normal(q);const ids=Array.from(n.matchAll(/\bsv[-\s]?0?([1-9]|1\d|2[0-5])\b/g),m=>"SV-"+String(+m[1]).padStart(2,"0"));return rows.filter(r=>ids.includes(r.id)||(r.id==="SV-05"&&/\bsan carlos(?: dos| 2)?\b/.test(n))||[r.name,r.short_name,r.legal_name].filter(Boolean).some(name=>normal(name).length>3&&n.includes(normal(name))));}
+export function resolve(q,rows){const n=normal(q);const ids=rows.filter(r=>(" "+n.replace(/[^a-z0-9]+/g," ")+" ").includes(" "+normal(r.id).replace(/[^a-z0-9]+/g," ")+" ")).map(r=>r.id);return rows.filter(r=>ids.includes(r.id)||(r.id==="SV-05"&&/\bsan carlos(?: dos| 2)?\b/.test(n))||[r.name,r.short_name,r.legal_name].filter(Boolean).some(name=>normal(name).length>3&&n.includes(normal(name))));}
 export function areaText(r,lang){if(!Number.isFinite(r.reported_area_ha))return ES(lang,"No disponible","Unavailable");return f(r.reported_area_ha,lang)+" ha ("+(r.area_status==="provisional_not_verified"?ES(lang,"provisional, no verificada","provisional, unverified"):ES(lang,"reportada, no delimitada","reported, not delineated"))+")";}
 function source(k){return {label:k==="master"?"MRV · Master Cooperatives":k==="coffee"?"CoffeeProbability · MRV archive":k==="caf"?"CoffeeProbability · CAF2021":k==="dyn"?"CoffeeProbability · DynACof":k==="mrv"?"MRV · archive contract":"EarthEngine · archive contract",url:SOURCES[k]}}
 function answerText(text,sources=[],extra={}){return {text,sources,...extra}}
@@ -48,7 +47,7 @@ export function answer(query,state,contextId=null,lang="es"){
  if(multiple&&!matches.length&&(has(q,/cooperativ|cooperative|hectarea|area|socios|members|lista|list|compar|mayor|menor|largest|smallest/))){
  const list=rows.slice();if(has(q,/mayor|largest/))list.sort((a,b)=>(b.reported_area_ha??-1)-(a.reported_area_ha??-1));if(has(q,/menor|smallest/))list.sort((a,b)=>(a.reported_area_ha??Infinity)-(b.reported_area_ha??Infinity));
  const total=rows.filter(r=>Number.isFinite(r.reported_area_ha)).reduce((s,r)=>s+r.reported_area_ha,0);
- return answerText(ES(lang,"25 cooperativas de El Salvador. Suma de superficies registradas: ","25 cooperatives in El Salvador. Sum of registered areas: ")+f(total,lang)+" ha. "+ES(lang,"Incluye áreas provisionales; no es una superficie delimitada ni depurada de traslapes.","Includes provisional areas; not a delineated, overlap-corrected area.")+"\n\n"+list.map(r=>r.name+" · "+areaText(r,lang)).join("\n"),[source("master")]);
+ return answerText(rows.length+ES(lang," territorios registrados. Suma de superficies registradas: "," registered territories. Sum of registered areas: ")+f(total,lang)+" ha. "+ES(lang,"Incluye áreas provisionales; no es una superficie delimitada ni depurada de traslapes.","Includes provisional areas; not a delineated, overlap-corrected area.")+"\n\n"+list.map(r=>r.name+" · "+areaText(r,lang)).join("\n"),[source("master")]);
  }
  if(!row)return answerText(ES(lang,"¿Sobre qué cooperativa te gustaría saber?","Which cooperative would you like to know about?"));
  const title=row.name;
@@ -60,13 +59,13 @@ export function answer(query,state,contextId=null,lang="es"){
  }
  if(has(q,/caf2021|dynacof|modelo|model|simulacion|simulation/)){
  const k=has(q,/dynacof/)?"dyn":"caf";const s=state[k];
- if(row.id!=="SV-05"||s?.territory!==row.id||!Array.isArray(s.results))return withContext(noData(lang,ES(lang,"No hay simulación publicada para esta cooperativa.","No published simulation for this cooperative.")));
+ if(s?.territory!==row.id||!Array.isArray(s.results))return withContext(noData(lang,ES(lang,"No hay simulación publicada para esta cooperativa.","No published simulation for this cooperative.")));
  const out=s.results.map((r,i)=>ES(lang,"Escenario ","Scenario ")+(i+1)+": "+r.model+" · "+r.days+" "+ES(lang,"días","days")+"\n"+r.metrics.map(m=>m.variable+": "+f(m.last,lang)+(m.unit?" "+m.unit:"")+(m.last===null?ES(lang," (no aplica)"," (not applicable)"):"")).join("\n")).join("\n\n");
  return withContext(answerText(title+"\n"+ES(lang,"Simulaciones de referencia, NO mediciones ni resultados extrapolables de la cooperativa.","Reference simulations, NOT measurements or extrapolatable cooperative results.")+"\n"+s.period.join(" – ")+"\n\n"+out,[source(k)]));
  }
  if(has(q,/vegetacion|vegetation|satelit|satellite|scl|observaciones|observations|ndvi/)){
  const s=state.coffee;
- if(row.id==="SV-05"&&s?.territory===row.id&&Array.isArray(s.monthly)){
+ if(s?.territory===row.id&&Array.isArray(s.monthly)){
  if(has(q,/ndvi/))return withContext(noData(lang,ES(lang,"Los datos publicados contienen proporciones SCL4, no una serie NDVI validada.","Published data contain SCL4 shares, not a validated NDVI series.")));
  const points=s.monthly.filter(m=>Number.isFinite(m.scl4_share_of_scl_observations)).map(m=>({label:m.period,value:m.scl4_share_of_scl_observations*100}));
  return withContext(answerText(title+"\n"+ES(lang,"Observaciones transformadas del archivo MRV: ","Transformed MRV archive observations: ")+f(s.totals?.spectral_observations,lang)+"\n"+ES(lang,"Proporción de observaciones SCL clasificadas como vegetación (SCL4), no superficie cultivada, cobertura física ni identificación de café.","Share of SCL observations classified as vegetation (SCL4), not cultivated area, physical cover or coffee identification.")+"\n"+points.map(p=>p.label+": "+f(p.value,lang)+"%").join("\n"),[source("coffee")],{chart:points}));
