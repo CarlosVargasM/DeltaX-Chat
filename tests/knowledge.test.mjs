@@ -17,7 +17,7 @@ test("hello, greetings, thanks, help require no cooperative or loaded sources",(
 test("a greeting plus a real question keeps query and returns source",()=>{const a=respond("Hola, ¿cuántas hectáreas tiene San Carlos Dos?",state);assert.match(a.text,/490 ha/);assert.equal(a.contextId,"SV-05");assert.ok(a.sources.length)});
 test("only ask for cooperative when a concrete local metric is missing context",()=>{assert.match(respond("¿Cuántas hectáreas tiene?",state).text,/Sobre qué cooperativa/);assert.doesNotMatch(respond("Necesito conversar",state).text,/ID|San Carlos Dos/);assert.match(respond("¿Qué es la huella de carbono?",null).text,/gases de efecto invernadero/)});
 
-test("aggregate questions still work without selected cooperative",()=>{assert.match(respond("¿Cuántas cooperativas hay?",state).text,/25 cooperativas/);assert.match(respond("Quiero conocer las cooperativas",state).text,/Cooperativa 25/);assert.match(respond("Superficie de todas las cooperativas",state).text,/25 cooperativas/)});
+test("aggregate questions still work without selected cooperative",()=>{assert.match(respond("¿Cuántas cooperativas hay?",state).text,/25 cooperativas/);assert.match(respond("Quiero conocer las cooperativas",state).text,/Cooperativa 25/);assert.match(respond("Superficie de todas las cooperativas",state).text,new RegExp(state.master.length+" territorios registrados"))});
 
 test("clarification resumes the actual question rather than unrelated profile card",()=>{const a=respond("¿Cuántas hectáreas tiene?",state);const q=continueQuestion("San Carlos Dos",a.pendingQuery,state.master);assert.match(respond(q,state).text,/490 ha/);assert.equal(continueQuestion("¿Qué es una hectárea?",a.pendingQuery,state.master),"¿Qué es una hectárea?")});
 
