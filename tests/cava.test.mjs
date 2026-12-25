@@ -7,7 +7,7 @@ const master=validateMaster(rows);
 const cava={schema_version:1,model:"cava-python",model_commit:"1556c61c62e839a571bb03b4399126469451c30e",status:"native_archive_analysis",territory:"SV-05",country:"SV",period_kind:"historical_reference_cells",execution:{verified_means:16},records:["A","B"].map(cell=>({cell,years:{"2025":{days:365,coverage:"full_year",native_means:{T2M:{value:20,unit:"degC"},PRECTOTCORR:{value:2,unit:"mm/day"}}},"2026":{days:120,coverage:"partial_year",native_means:{T2M:{value:21,unit:"degC"},PRECTOTCORR:{value:3,unit:"mm/day"}}}}}))};
 test("subject to published CAVA source and coverage",()=>{
  const result=respond("¿Cuál fue la temperatura de San Carlos Dos en 2026?",{master,cava});
- assert.match(result.text,/ene–abr, 120 días/);
+ assert.match(result.text,/2026 \(120 días, parcial\)/);
  assert.match(result.text,/21 °C/);
  assert.match(result.text,/no mediciones de toda la finca/);
  assert.equal(result.sources[0].url,SOURCES.cava);
