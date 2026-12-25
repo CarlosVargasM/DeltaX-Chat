@@ -37,13 +37,13 @@ export class TranslationClient{
    p.parts=[];let chunk="",size=0;
    const flush=()=>{if(chunk){p.parts.push({text:chunk,result:null});chunk="";size=0}};
    for(const token of p.masked.masked.match(/DXQ[A-Z]+QXD|[^\s]+|\s+/gu)??[]){
-    const units=[...token];if(size+units.length>6000)flush();
-    if(units.length>6000){for(let i=0;i<units.length;i+=6000){chunk=units.slice(i,i+6000).join("");size=[...chunk].length;flush()}}else{chunk+=token;size+=units.length}
+    const units=[...token];if(size+units.length>30000)flush();
+    if(units.length>30000){for(let i=0;i<units.length;i+=30000){chunk=units.slice(i,i+30000).join("");size=[...chunk].length;flush()}}else{chunk+=token;size+=units.length}
    }flush();
-   for(const part of p.parts){if(!part.text.trim()){part.result=part.text;continue}const n=[...part.text].length;if(count+n>6000||batch.length>=15){groups.push(batch);batch=[];count=0}batch.push(part);count+=n}
+   for(const part of p.parts){if(!part.text.trim()){part.result=part.text;continue}const n=[...part.text].length;if(count+n>30000||batch.length>=1024){groups.push(batch);batch=[];count=0}batch.push(part);count+=n}
   }if(batch.length)groups.push(batch);
   const endpoint=await this.getEndpoint();
-  for(const group of groups){const r=await this.fetcher(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source,target,texts:group.map(p=>p.text)}),signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error("translation unavailable");const v=await r.json();if(!Array.isArray(v.translations)||v.translations.length!==group.length||!v.translations.every(s=>typeof s==="string"))throw Error("invalid translation result");
+  for(const group of groups){const r=await this.fetcher(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source,target,texts:group.map(p=>p.text)}),signal:AbortSignal.timeout(130000)});if(!r.ok)throw Error("translation unavailable");const v=await r.json();if(!Array.isArray(v.translations)||v.translations.length!==group.length||!v.translations.every(s=>typeof s==="string"))throw Error("invalid translation result");
    for(let n=0;n<group.length;n++){const p=group[n];p.result=p.text.match(/^\s*/u)[0]+v.translations[n].trim()+p.text.match(/\s*$/u)[0]}
   }
   for(const p of pending){const s=p.masked.restore(p.parts.map(x=>x.result).join(""));out[p.i]=s;if(cache){if(this.cache.size>=256)this.cache.delete(this.cache.keys().next().value);this.cache.set(p.key,s)}}
