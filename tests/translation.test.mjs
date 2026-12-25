@@ -34,3 +34,9 @@ test("reject non-HTTPS endpoint and corrupted translation",async()=>{
  assert.equal(await c.available(),false);
  await assert.rejects(fake(async()=>({ok:true,json:async()=>({translations:["incorrect"]})})).translate(["490 hectáreas"],"es","qu"));
 });
+
+test("long text preserves all content and protected facts across bounded requests",async()=>{
+ const original=("El clima de San Carlos Dos tiene 490 ha. 🌱\n").repeat(450);let calls=0;
+ const client=fake(async(url,options)=>{calls++;const r=JSON.parse(options.body);assert.ok(r.texts.length<=15);assert.ok(r.texts.reduce((n,s)=>n+[...s].length,0)<=6000);return {ok:true,json:async()=>({translations:r.texts})}});
+ assert.deepEqual(await client.translate([original],"es","qu"),[original]);assert.ok(calls>1);
+});
