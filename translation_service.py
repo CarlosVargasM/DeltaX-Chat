@@ -10,8 +10,8 @@ from threading import Lock
 from wsgiref.simple_server import make_server
 
 SUPPORTED = frozenset(("es", "qu", "ay", "gn", "pt", "fr", "ht"))
-MAX_BATCH_CHARS = 6000
-MAX_BODY = 48000
+MAX_BATCH_CHARS = 30000
+MAX_BODY = 400000
 MAX_MONTH = 450000
 STATIC = frozenset(("index.html","chat.css","chat-ui.mjs","chat-engine.mjs","carbon-engine.mjs","conversation-controls.mjs","journey-engine.mjs","knowledge-engine.mjs","quick-carbon.mjs","translation-client.mjs","translation-config.json"))
 ROOT = Path(__file__).resolve().parent
@@ -82,7 +82,7 @@ def validate(body):
     source,target,texts=body["source"],body["target"],body["texts"]
     if not isinstance(source,str) or not isinstance(target,str) or source not in SUPPORTED or target not in SUPPORTED or source==target or "es" not in (source,target):
         raise ValueError("unsupported language pair")
-    if not isinstance(texts,list) or not 1 <= len(texts) <= 15 or not all(isinstance(x,str) and x.strip() for x in texts):
+    if not isinstance(texts,list) or not 1 <= len(texts) <= 1024 or not all(isinstance(x,str) and x.strip() for x in texts):
         raise ValueError("invalid texts")
     count=sum(len(x) for x in texts)
     if count>MAX_BATCH_CHARS:
