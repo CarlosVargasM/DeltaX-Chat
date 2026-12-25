@@ -1,4 +1,5 @@
 """DeltaX's opt-in Google NMT gateway. Never store visitor messages or keys."""
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -29,10 +30,10 @@ class SQLiteLedger:
         self.limit = min(MAX_MONTH, int(limit))
         if self.limit < 1:
             raise ValueError("invalid allowance")
-        with sqlite3.connect(self.path, timeout=10) as db:
+        with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS allowance (month TEXT PRIMARY KEY, used INTEGER NOT NULL)")
     def reserve(self, count):
-        with sqlite3.connect(self.path, timeout=10) as db:
+        with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             month = period()
             row = db.execute("SELECT used FROM allowance WHERE month = ?", (month,)).fetchone()
