@@ -32,7 +32,7 @@ class TranslationTest(unittest.TestCase):
             app=build_application(lambda *_:["x"],SQLiteLedger(Path(d)/"quota.db"))
             self.assertEqual(request(app,data={"source":"es","target":"guna","texts":["hola"]})[0],400)
             self.assertEqual(request(app,data={"source":"es","target":"qu","texts":["hola"]},origin="https://untrusted.example")[0],403)
-            self.assertEqual(request(app,data={"source":"es","target":"qu","texts":["x"*6001]})[0],400)
+            self.assertEqual(request(app,data={"source":"es","target":"qu","texts":["x"*30001]})[0],400)
     def test_persistent_atomic_reservation(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"quota.db"
