@@ -1,4 +1,4 @@
-import {SOURCES,answer,normal,resolve,areaText} from "./chat-engine.mjs?v=7";
+import {SOURCES,answer,normal,resolve,areaText,candidateNotice} from "./chat-engine.mjs?v=8";
 const tr=(lang,a,b)=>lang==="en"?b:a;
 const fmt=(n,lang,d=2)=>Number.isFinite(n)?n.toLocaleString(lang==="en"?"en-US":"es-SV",{maximumFractionDigits:d}):"—";
 const src=(key,label)=>({label,url:SOURCES[key]});
@@ -41,7 +41,7 @@ function adapt(result,q,row,profile,lang,state){
   if(profile==="technical"||profile==="institution"||profile==="cooperative")txt+=detail||tr(lang,"\nLa delimitación territorial y el área productiva requieren verificación.","\nTerritorial boundaries and productive area require verification.");
   if(detail)return {...result,text:txt,sources:[...result.sources,AREA]};
  }
- if(profile==="child"&&/scl4|vegetacion|vegetation/.test(q)&&result.chart)txt=tr(lang,"Un satélite toma muchas imágenes y distingue plantas de otros tipos de superficie. Estos porcentajes dicen cuántas observaciones fueron clasificadas como vegetación, no cuántas plantas hay.\n","A satellite takes many images and distinguishes plants from other surfaces. The percentages count observations classified as vegetation, not individual plants.\n")+result.chart.map(p=>p.label+": "+fmt(p.value,lang)+"%").join("\n");
+ if(profile==="child"&&/scl4|vegetacion|vegetation/.test(q)&&result.chart)txt=tr(lang,"Un satélite toma muchas imágenes y distingue plantas de otros tipos de superficie. Estos porcentajes dicen cuántas observaciones fueron clasificadas como vegetación, no cuántas plantas hay.\n","A satellite takes many images and distinguishes plants from other surfaces. The percentages count observations classified as vegetation, not individual plants.\n")+candidateNotice(lang)+"\n"+result.chart.map(p=>p.label+": "+fmt(p.value,lang)+"%").join("\n");
  if(profile==="child"&&/socios|miembros|members/.test(q)&&Number.isFinite(row.memberCount)&&result.sources?.some(s=>s.url===SOURCES.master))txt=tr(lang,row.name+" tiene "+fmt(row.memberCount,lang)+" socios registrados. Son personas que se organizan para trabajar juntas. No es el número de todas sus familias.",row.name+" has "+fmt(row.memberCount,lang)+" recorded members. Members are people who organize to work together. This is not the total number of their families.");
  if(profile==="farmer"&&/(ingreso|dinero|dolar|usd|\$|income|revenue|profit)/.test(q)&&/USD\/ha/.test(txt))txt+=tr(lang,"\nSi sabes tus costos, réstalos de lo recibido antes de hablar de ganancia.","\nIf you know your costs, subtract them from receipts before calling the result profit.");
  return {...result,text:txt};

@@ -6,7 +6,7 @@ test("dynamic scope accepts additions and removals and isolates duplicate IDs",(
 test("current area provenance",()=>{const a=answer("¿Cuántas hectáreas tiene San Carlos Dos?",state);assert.match(a.text,/490 ha/);assert.match(a.text,/reportada/);assert.equal(a.contextId,"SV-05")});
 test("follow-up with explicit receipts",()=>{const a=answer("1000 dólares por hectárea y taza",state,"SV-05");assert.match(a.text,/2[.,]041 USD\/ha/);assert.match(a.text,/número de tazas/);assert.match(a.text,/No es utilidad/)});
 test("unknown coffee inventory",()=>{assert.match(answer("Cuántos cafetos tiene SV-05",state).text,/No hay un resultado observado/)});
-test("vegetation chart not cultivated area",()=>{const a=answer("vegetación SV-05",state);assert.deepEqual(a.chart,[{label:"2026-09",value:25}]);assert.match(a.text,/no superficie cultivada/)});
+test("vegetation chart not cultivated area",()=>{const a=answer("vegetación SV-05",state);assert.deepEqual(a.chart,[{label:"2026-09",value:25}]);assert.match(a.text,/no superficie cultivada/);assert.match(a.text,/parcelas candidatas.*no son el límite de la cooperativa/);assert.match(answer("vegetation SV-05",state,null,"en").text,/candidate parcels.*not the cooperative boundary/)});
 test("English context",()=>{assert.match(answer("How many members?",state,"SV-05","en").text,/124 members/)});
 test("list and comparison",()=>{assert.match(answer("Lista de las 25 cooperativas",state).text,new RegExp(state.master.length+" territorios registrados"));assert.match(answer("Compara SV-01 con SV-05",state).text,/San Carlos Dos/)});
 test("missing source cannot become zero",()=>{assert.match(answer("DynACof SV-05",state).text,/No hay un resultado observado/)});
