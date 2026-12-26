@@ -5,6 +5,7 @@ const src=(key,label)=>({label,url:SOURCES[key]});
 const MASTER=src("master","MRV · Maestro de cooperativas");
 const AREA=src("areaBasis","MRV · Base de superficie");
 const AGR=src("agronomy","CoffeeProbability · MRV / NASA POWER / SoilGrids");
+const ESA=src("esa","MRV · ESA CCI Biomass v7.0");
 const STOCK=src("stock","EarthEngine · Serie mensual por territorio / Sentinel-2");
 const SOIL=src("soilgrids","EarthEngine · ISRIC SoilGrids 2.0");
 const CAVA=src("cava","ImpactModels · FAO CAVA Python / MRV");
@@ -130,8 +131,11 @@ export function respond(query,state,contextId=null,lang="es",profile="general"){
  }
  if(row&&found.length<=1&&/(carbono|carbon|\bco2\b|biomasa|biomass|\bndvi\b)/.test(q)&&!/(huella|footprint|riesgo|risk|credito|credit)/.test(q)){
   const m=Array.isArray(state.stock)?state.stock.find(r=>r.id===id)?.latest:null;
+  const map=state.esa?.territories?.[id]?.years?.filter(y=>y.status==="calculated").at(-1);
+  const contrast=map?"\n"+tr(lang,"Contraste independiente, mapa anual de la ESA ","Independent check, ESA annual map ")+map.year+": "+fmt(map.biomass_t_ha,lang,1)+" ± "+fmt(map.biomass_sd_t_ha,lang,1)+tr(lang," t/ha de biomasa leñosa."," t/ha of woody biomass."):"";
+  if(!m&&map)return reply(row.name+contrast,[ESA],id);
   if(!m)return reply(tr(lang,"No hay una estimación mensual publicada para este territorio.","No published monthly estimate for this territory."),[STOCK],id);
-  return reply(row.name+" · "+m.month+(m.partial?tr(lang," (mes en curso, incompleto)"," (current month, incomplete)"):"")+"\n"+tr(lang,"Biomasa aérea: ","Above-ground biomass: ")+fmt(m.biomass_t,lang,0)+" t ("+fmt(m.biomass_t_ha,lang)+" t/ha)\n"+tr(lang,"CO₂ almacenado: ","Stored CO₂: ")+fmt(m.co2_t,lang,0)+" t ("+fmt(m.co2_t_ha,lang)+" t/ha)\nNDVI: "+fmt(m.ndvi_mean,lang)+"\n"+tr(lang,"Superficie observada: ","Observed area: ")+fmt(m.area_valid_ha,lang)+" ha ("+fmt(m.coverage_pct,lang,0)+" %).\n"+tr(lang,"Estimación exploratoria a partir de Sentinel-2, sin calibración local. Es existencia almacenada, no captura, emisión ni crédito de carbono.","Exploratory Sentinel-2 estimate without local calibration. It is stored stock, not a removal, an emission or a carbon credit."),[STOCK],id);
+  return reply(row.name+" · "+m.month+(m.partial?tr(lang," (mes en curso, incompleto)"," (current month, incomplete)"):"")+"\n"+tr(lang,"Biomasa aérea: ","Above-ground biomass: ")+fmt(m.biomass_t,lang,0)+" t ("+fmt(m.biomass_t_ha,lang)+" t/ha)\n"+tr(lang,"CO₂ almacenado: ","Stored CO₂: ")+fmt(m.co2_t,lang,0)+" t ("+fmt(m.co2_t_ha,lang)+" t/ha)\nNDVI: "+fmt(m.ndvi_mean,lang)+"\n"+tr(lang,"Superficie observada: ","Observed area: ")+fmt(m.area_valid_ha,lang)+" ha ("+fmt(m.coverage_pct,lang,0)+" %).\n"+tr(lang,"Estimación exploratoria a partir de Sentinel-2, sin calibración local. Es existencia almacenada, no captura, emisión ni crédito de carbono.","Exploratory Sentinel-2 estimate without local calibration. It is stored stock, not a removal, an emission or a carbon credit.")+contrast,map?[STOCK,ESA]:[STOCK],id);
  }
  if(row&&found.length<=1&&/(suelo|soil|\bph\b|arcilla|clay|arena|sand)/.test(q)&&!/(riesgo|risk)/.test(q)){
   const d=state.soilgrids?.territories?.find(t=>t.id===id&&t.status==="available"),meta=state.soilgrids;

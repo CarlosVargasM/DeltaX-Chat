@@ -13,6 +13,8 @@ test("soil and stored carbon come from the published series of any territory",()
  const soil=respond("suelo de SV-07",st);assert.match(soil.text,/5[.,]5/);assert.match(soil.text,/no un análisis de laboratorio/);
  const co2=respond("¿Cuánto CO2 almacena SV-07?",st);assert.match(co2.text,/55[.,]4 t\/ha/);assert.match(co2.text,/no captura, emisión ni crédito/);
  assert.match(respond("suelo de SV-08",st).text,/No hay perfil/);assert.match(respond("biomasa de SV-08",st).text,/No hay una estimación/);
+ const esa={territories:{"SV-07":{years:[{year:2024,status:"calculated",biomass_t_ha:65.96,biomass_sd_t_ha:40.97}]}}},both=respond("biomasa de SV-07",{...st,esa});
+ assert.match(both.text,/ESA 2024: 66 ± 41/);assert.equal(both.sources.length,2);
 });
 test("WDI is national context, latest year not current year",()=>{let a=respond("Contexto económico agrícola de El Salvador",state);assert.match(a.text,/2025/);assert.match(a.text,/1[.,]96/);assert.match(a.text,/no ingresos de cooperativas/)});
 test("provisional evidence basis",()=>assert.match(respond("área SV-01",state,null,"es","technical").text,/Referencia histórica/));
