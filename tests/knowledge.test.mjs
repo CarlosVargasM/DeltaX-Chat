@@ -52,3 +52,4 @@ test("public cooperative name not internal ID, including aliases and contextual 
  for(const p of PROFILES)for(const l of ["es","en"])assert.doesNotMatch(suggestions(p.id,l).join(" "),/\bSV[- ]?\d/i);
  assert.equal(publicReply({text:"SV-05",sources:[{label:"SV-05",url:"https://example.com/SV-05"}],chart:[{label:"SV-05",value:5}]},state.master).sources[0].label,"San Carlos Dos");
 });
+test("vegetation keeps the candidate-parcel notice in every profile",()=>{const s={...state,coffee:{territory:"SV-05",monthly:[{period:"2026-09",scl4_share_of_scl_observations:.25}],totals:{spectral_observations:100}}};for(const p of PROFILES){assert.match(respond("vegetación SV-05",s,null,"es",p.id).text,/parcelas candidatas/,p.id);assert.match(respond("vegetation SV-05",s,null,"en",p.id).text,/candidate parcels/,p.id)}});

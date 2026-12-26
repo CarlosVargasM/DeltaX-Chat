@@ -1,4 +1,6 @@
 export const ROOT="https://raw.githubusercontent.com/CarlosVargasM/";
+// sv05-results.json was read over the FTW candidate parcels of the MRV geometry master, not a surveyed boundary.
+export const candidateNotice=lang=>lang==="en"?"Computed on candidate parcels, about 29 km from the reference point; they are not the cooperative boundary.":"Calculado sobre parcelas candidatas, a unos 29 km del punto de referencia; no son el límite de la cooperativa.";
 export const SOURCES=Object.freeze({
  master:ROOT+"DeltaX-MRV/main/engine/DeltaX-Master-Cooperatives.json",
  coffee:ROOT+"DeltaX-CoffeeProbability/main/data/sv05-results.json",
@@ -68,7 +70,7 @@ export function answer(query,state,contextId=null,lang="es"){
  if(s?.territory===row.id&&Array.isArray(s.monthly)){
  if(has(q,/ndvi/))return withContext(noData(lang,ES(lang,"Los datos publicados contienen proporciones SCL4, no una serie NDVI validada.","Published data contain SCL4 shares, not a validated NDVI series.")));
  const points=s.monthly.filter(m=>Number.isFinite(m.scl4_share_of_scl_observations)).map(m=>({label:m.period,value:m.scl4_share_of_scl_observations*100}));
- return withContext(answerText(title+"\n"+ES(lang,"Observaciones transformadas del archivo MRV: ","Transformed MRV archive observations: ")+f(s.totals?.spectral_observations,lang)+"\n"+ES(lang,"Proporción de observaciones SCL clasificadas como vegetación (SCL4), no superficie cultivada, cobertura física ni identificación de café.","Share of SCL observations classified as vegetation (SCL4), not cultivated area, physical cover or coffee identification.")+"\n"+points.map(p=>p.label+": "+f(p.value,lang)+"%").join("\n"),[source("coffee")],{chart:points}));
+ return withContext(answerText(title+"\n"+ES(lang,"Observaciones transformadas del archivo MRV: ","Transformed MRV archive observations: ")+f(s.totals?.spectral_observations,lang)+"\n"+ES(lang,"Proporción de observaciones SCL clasificadas como vegetación (SCL4), no superficie cultivada, cobertura física ni identificación de café.","Share of SCL observations classified as vegetation (SCL4), not cultivated area, physical cover or coffee identification.")+"\n"+candidateNotice(lang)+"\n"+points.map(p=>p.label+": "+f(p.value,lang)+"%").join("\n"),[source("coffee")],{chart:points}));
  }
  return withContext(noData(lang,ES(lang,"Se requiere consulta autorizada al archivo central para este territorio. No se harán nuevas adquisiciones.","Authorized central archive query required for this territory. No new acquisitions.")));
  }
