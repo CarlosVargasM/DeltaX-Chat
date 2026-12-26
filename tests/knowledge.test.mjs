@@ -60,3 +60,9 @@ test("public cooperative name not internal ID, including aliases and contextual 
  assert.equal(publicReply({text:"SV-05",sources:[{label:"SV-05",url:"https://example.com/SV-05"}],chart:[{label:"SV-05",value:5}]},state.master).sources[0].label,"San Carlos Dos");
 });
 test("vegetation keeps the candidate-parcel notice in every profile",()=>{const s={...state,coffee:{territory:"SV-05",monthly:[{period:"2026-09",scl4_share_of_scl_observations:.25}],totals:{spectral_observations:100}}};for(const p of PROFILES){assert.match(respond("vegetación SV-05",s,null,"es",p.id).text,/parcelas candidatas/,p.id);assert.match(respond("vegetation SV-05",s,null,"en",p.id).text,/candidate parcels/,p.id)}});
+test("the stored-CO2 answer gives the yearly mean when it is published",()=>{
+ const latest={month:"2026-11",partial:false,ndvi_mean:.6,coverage_pct:99,area_valid_ha:97,biomass_t:3136,biomass_t_ha:32.15,co2_t:5404,co2_t_ha:55.4};
+ const ask=annual=>respond("¿Cuánto CO2 almacena SV-07?",{...state,stock:[{id:"SV-07",latest,annual}]}).text;
+ assert.match(ask({first_month:"2025-12",last_month:"2026-11",months:12,co2_t_ha:50.8,previous_co2_t_ha:54.5}),/Media anual del CO₂ almacenado: 50[.,]8 t\/ha; año anterior: 54[.,]5 t\/ha \(2025-12 a 2026-11; 12 meses comparables\)/);
+ assert.doesNotMatch(ask(null),/Media anual/);
+});
