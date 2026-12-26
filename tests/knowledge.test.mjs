@@ -8,7 +8,12 @@ test("recorded member subtotal and scope",()=>{assert.match(respond("¿Cuántos 
 test("crop registry not estimate",()=>{assert.match(respond("¿Cuáles cooperativas producen café?",state).text,/5 cooperativas/);assert.match(respond("¿Qué produce SV-05?",state).text,/Café/)});
 test("logistic scenario not observed age",()=>{assert.match(respond("Modelo logístico Costa Rica en SV-05",state).text,/1[.,]63/);assert.match(respond("Modelo logístico Costa Rica en SV-05",state).text,/No es edad cronológica/)});
 test("weather archive reports units and scope",()=>{let a=respond("¿Cuánta lluvia hubo en SV-05?",state,null,"es","technical");assert.match(a.text,/2[.,]98 mm\/day/);assert.match(a.text,/MRV archive/);assert.match(a.text,/no mediciones de la finca/);assert.match(respond("Lluvia SV-01",state).text,/No hay datos climáticos/)});
-test("soil reference not lab measurement",()=>{assert.match(respond("pH del suelo SV-05",state).text,/5[.,]5/);assert.match(respond("pH del suelo SV-05",state).text,/no un análisis de laboratorio/)});
+test("soil and stored carbon come from the published series of any territory",()=>{
+ const st={...state,soilgrids:{depths_cm:["0-5"],properties:{phh2o:{unit:"pH"},sand:{unit:"%"},clay:{unit:"%"}},territories:[{id:"SV-07",status:"available",values:{phh2o:[[5.5,4,7]],sand:[[30,10,50]],clay:[[40,10,60]]}}]},stock:[{id:"SV-07",latest:{month:"2026-11",partial:false,ndvi_mean:.6,coverage_pct:99,area_valid_ha:97,biomass_t:3136,biomass_t_ha:32.15,co2_t:5404,co2_t_ha:55.4}}]};
+ const soil=respond("suelo de SV-07",st);assert.match(soil.text,/5[.,]5/);assert.match(soil.text,/no un análisis de laboratorio/);
+ const co2=respond("¿Cuánto CO2 almacena SV-07?",st);assert.match(co2.text,/55[.,]4 t\/ha/);assert.match(co2.text,/no captura, emisión ni crédito/);
+ assert.match(respond("suelo de SV-08",st).text,/No hay perfil/);assert.match(respond("biomasa de SV-08",st).text,/No hay una estimación/);
+});
 test("WDI is national context, latest year not current year",()=>{let a=respond("Contexto económico agrícola de El Salvador",state);assert.match(a.text,/2025/);assert.match(a.text,/1[.,]96/);assert.match(a.text,/no ingresos de cooperativas/)});
 test("provisional evidence basis",()=>assert.match(respond("área SV-01",state,null,"es","technical").text,/Referencia histórica/));
 test("all-cooperative list stays aggregate with context",()=>{assert.match(respond("Lista de las 25 cooperativas",state,"SV-05","es","child").text,/Cooperativa 25/)});

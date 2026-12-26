@@ -1,4 +1,4 @@
-import {FIELDS,carbonIntent,conversationalCarbonSummary,emptyCarbon,parseActivity,fieldName,fieldUnit} from "./carbon-engine.mjs?v=5";
+import {FIELDS,carbonIntent,conversationalCarbonSummary,emptyCarbon,parseActivity,fieldName,fieldUnit} from "./carbon-engine.mjs?v=9";
 const tr=(lang,es,en)=>lang==="en"?en:es;
 export const CATEGORIES=FIELDS.filter(f=>f.id!=="people");
 const choiceNames={electricity:["Electricidad","Electricity"],lpg:["Gas de cocina","Cooking gas"],gasoline:["Gasolina","Gasoline"],diesel:["Diésel","Diesel"],domestic:["Vuelo nacional","Domestic flight"],international:["Vuelo internacional","International flight"]};

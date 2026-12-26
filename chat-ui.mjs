@@ -1,10 +1,10 @@
-import {TranslationClient,remoteLanguage,translateReply} from "./translation-client.mjs?v=6";
-import {journeyConversation} from "./journey-engine.mjs?v=6";
-import {loadSources} from "./chat-engine.mjs?v=8";
-import {respond,conversationReply,stripGreeting,continueQuestion} from "./knowledge-engine.mjs?v=8";
-import {CATEGORIES,categoryName,quickCarbonConversation} from "./quick-carbon.mjs?v=6";
-import {CARBON_SOURCES,FIELDS,emptyCarbon,parseActivity,calculateCarbon,conversationalCarbonSummary,fieldName,fieldUnit,nfmt} from "./carbon-engine.mjs?v=6";
-import {profileIntent,profileAcknowledgment,refreshIntent,graphicIntent,publicReply,languageIntent} from "./conversation-controls.mjs?v=6";
+import {TranslationClient,remoteLanguage,translateReply} from "./translation-client.mjs?v=9";
+import {journeyConversation} from "./journey-engine.mjs?v=9";
+import {loadSources} from "./chat-engine.mjs?v=9";
+import {respond,conversationReply,stripGreeting,continueQuestion} from "./knowledge-engine.mjs?v=9";
+import {CATEGORIES,categoryName,quickCarbonConversation} from "./quick-carbon.mjs?v=9";
+import {CARBON_SOURCES,FIELDS,emptyCarbon,parseActivity,calculateCarbon,conversationalCarbonSummary,fieldName,fieldUnit,nfmt} from "./carbon-engine.mjs?v=9";
+import {profileIntent,profileAcknowledgment,refreshIntent,graphicIntent,publicReply,languageIntent} from "./conversation-controls.mjs?v=9";
 const $=id=>document.getElementById(id);let state=null,lang="es",ctx=null,loading=null,processing=false,profile="general",pendingTerritory=null,carbonData=emptyCarbon(),carbonCursor=null,carbonCategory="electricity",carbonAll=false,journeyCursor=null;
 const translator=new TranslationClient();let activeRemote=null,pendingLanguage=null,remoteUI=null,choiceInput=null;
 const terms=()=>state?.master?.flatMap(r=>[r.name,r.short_name,r.legal_name].filter(Boolean))??[];

@@ -1,5 +1,5 @@
-import {FACTORS,CARBON_SOURCES,nfmt,carbonIntent,parseActivity} from "./carbon-engine.mjs?v=5";
-import {normal} from "./chat-engine.mjs?v=5";
+import {FACTORS,CARBON_SOURCES,nfmt,carbonIntent,parseActivity} from "./carbon-engine.mjs?v=9";
+import {normal} from "./chat-engine.mjs?v=9";
 const tr=(l,a,b)=>l==="en"?b:a;
 const airports=[
  {city:"Santiago de Chile",aliases:["santiago de chile","santiago chile","scl"],lat:-33.390252,lon:-70.794697,code:"SCEL"},

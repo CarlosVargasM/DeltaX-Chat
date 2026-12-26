@@ -1,5 +1,5 @@
-import {normal} from "./chat-engine.mjs?v=5";
-import {stripGreeting} from "./knowledge-engine.mjs?v=5";
+import {normal} from "./chat-engine.mjs?v=9";
+import {stripGreeting} from "./knowledge-engine.mjs?v=9";
 const tr=(l,a,b)=>l==="en"?b:a;
 const profileNames=[
  ["child",/^(?:(?:un|una|a|an) )?(?:nino|nina|estudiante|escolar|child|student)(?:\b|$)/],

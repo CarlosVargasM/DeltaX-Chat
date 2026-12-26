@@ -1,10 +1,12 @@
-import {SOURCES,answer,normal,resolve,areaText,candidateNotice} from "./chat-engine.mjs?v=8";
+import {SOURCES,answer,normal,resolve,areaText,candidateNotice} from "./chat-engine.mjs?v=9";
 const tr=(lang,a,b)=>lang==="en"?b:a;
 const fmt=(n,lang,d=2)=>Number.isFinite(n)?n.toLocaleString(lang==="en"?"en-US":"es-SV",{maximumFractionDigits:d}):"—";
 const src=(key,label)=>({label,url:SOURCES[key]});
 const MASTER=src("master","MRV · Maestro de cooperativas");
 const AREA=src("areaBasis","MRV · Base de superficie");
 const AGR=src("agronomy","CoffeeProbability · MRV / NASA POWER / SoilGrids");
+const STOCK=src("stock","EarthEngine · Serie mensual por territorio / Sentinel-2");
+const SOIL=src("soilgrids","EarthEngine · ISRIC SoilGrids 2.0");
 const CAVA=src("cava","ImpactModels · FAO CAVA Python / MRV");
 const LOG=src("logistic","CoffeeProbability · Logístico Costa Rica 2024");
 const WDI=src("wdi","FinancialIntelligence · World Bank WDI");
@@ -126,12 +128,17 @@ export function respond(query,state,contextId=null,lang="es",profile="general"){
   const vars=[["T2M","Temperatura media","Mean temperature"],["PRECTOTCORR","Precipitación media diaria","Mean daily precipitation"],["RH2M","Humedad relativa media","Mean relative humidity"],["ALLSKY_SFC_SW_DWN","Radiación solar media","Mean solar radiation"],["WS2M","Viento medio","Mean wind"]];
   return reply(row.name+" · "+(wx.period??[]).join(" – ")+"\n"+tr(lang,"Dos escenarios de celdas meteorológicas regionales, no mediciones de la finca ni promedio territorial.","Two regional weather-cell scenarios, not farm measurements or a cooperative-wide mean.")+"\n\n"+wx.scenarios.map((s,i)=>tr(lang,"Escenario ","Scenario ")+(i+1)+" ("+s.cell+")\n"+vars.flatMap(([k,es,en])=>{const v=s.variables?.[k];return Number.isFinite(v?.mean)?[tr(lang,es,en)+": "+fmt(v.mean,lang)+" "+v.unit+" · "+v.valid_days+" "+tr(lang,"días","days")+(profile==="technical"?" · "+v.source:"")]:[]}).join("\n")).join("\n\n"),[AGR],id);
  }
+ if(row&&found.length<=1&&/(carbono|carbon|\bco2\b|biomasa|biomass|\bndvi\b)/.test(q)&&!/(huella|footprint|riesgo|risk|credito|credit)/.test(q)){
+  const m=Array.isArray(state.stock)?state.stock.find(r=>r.id===id)?.latest:null;
+  if(!m)return reply(tr(lang,"No hay una estimación mensual publicada para este territorio.","No published monthly estimate for this territory."),[STOCK],id);
+  return reply(row.name+" · "+m.month+(m.partial?tr(lang," (mes en curso, incompleto)"," (current month, incomplete)"):"")+"\n"+tr(lang,"Biomasa aérea: ","Above-ground biomass: ")+fmt(m.biomass_t,lang,0)+" t ("+fmt(m.biomass_t_ha,lang)+" t/ha)\n"+tr(lang,"CO₂ almacenado: ","Stored CO₂: ")+fmt(m.co2_t,lang,0)+" t ("+fmt(m.co2_t_ha,lang)+" t/ha)\nNDVI: "+fmt(m.ndvi_mean,lang)+"\n"+tr(lang,"Superficie observada: ","Observed area: ")+fmt(m.area_valid_ha,lang)+" ha ("+fmt(m.coverage_pct,lang,0)+" %).\n"+tr(lang,"Estimación exploratoria a partir de Sentinel-2, sin calibración local. Es existencia almacenada, no captura, emisión ni crédito de carbono.","Exploratory Sentinel-2 estimate without local calibration. It is stored stock, not a removal, an emission or a carbon credit."),[STOCK],id);
+ }
  if(row&&found.length<=1&&/(suelo|soil|\bph\b|arcilla|clay|arena|sand)/.test(q)&&!/(riesgo|risk)/.test(q)){
-  const d=state.agronomy?.territory===id?state.agronomy.soil:null;
-  if(!d)return reply(tr(lang,"No hay perfil de suelo publicado para esta cooperativa.","No published soil profile for this cooperative."),[AGR],id);
-  const keys=/\bph\b/.test(q)?["phh2o"]:/arcilla|clay/.test(q)?["clay"]:/arena|sand/.test(q)?["sand"]:["phh2o","sand","clay"];
-  const lines=keys.flatMap(k=>Array.isArray(d[k])?[k+": "+d[k].filter(v=>Number.isFinite(v.value)).map(v=>v.depth_cm+" cm = "+fmt(v.value,lang)+" "+v.unit).join("; ")]:[]);
-  return reply(row.name+"\n"+tr(lang,"Perfil SoilGrids en un punto de referencia. Es una estimación de grilla, no un análisis de laboratorio ni de toda la finca.","SoilGrids profile at one reference point. Gridded estimate, not a laboratory test or whole-farm soil survey.")+"\n"+lines.join("\n"),[AGR],id);
+  const d=state.soilgrids?.territories?.find(t=>t.id===id&&t.status==="available"),meta=state.soilgrids;
+  if(!d)return reply(tr(lang,"No hay perfil de suelo publicado para esta cooperativa.","No published soil profile for this cooperative."),[SOIL],id);
+  const keys=/\bph\b/.test(q)?["phh2o"]:/arcilla|clay/.test(q)?["clay"]:/arena|sand/.test(q)?["sand"]:["phh2o","sand","clay"],names={phh2o:"pH",sand:tr(lang,"Arena","Sand"),clay:tr(lang,"Arcilla","Clay")};
+  const lines=keys.filter(k=>Array.isArray(d.values?.[k])).map(k=>names[k]+": "+d.values[k].map((v,i)=>meta.depths_cm[i]+" cm = "+fmt(v[0],lang)+(k==="phh2o"?"":" "+meta.properties[k].unit)).join("; "));
+  return reply(row.name+"\n"+tr(lang,"Perfil SoilGrids en un punto de referencia. Es una estimación de grilla, no un análisis de laboratorio ni de toda la finca.","SoilGrids profile at one reference point. Gridded estimate, not a laboratory test or whole-farm soil survey.")+"\n"+lines.join("\n"),[SOIL],id);
  }
  if(row&&found.length<=1&&/(logistic|logistico|costa rica|edad.*cafeto|height.*coffee|altura.*cafeto)/.test(q)){
   const s=state.logistic?.territory===id?state.logistic:null;
