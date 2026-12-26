@@ -10,6 +10,7 @@ export const SOURCES=Object.freeze({
  agronomy:ROOT+"DeltaX-CoffeeProbability/main/data/sv05-agronomy-inputs.json",
  cava:ROOT+"DeltaX-ImpactModels/main/results/cava-sv05.json",
  stock:"https://carlosvargasm.github.io/DeltaX-EarthEngine/territorial-stock/index.json",
+ esa:ROOT+"DeltaX-MRV/main/data/esa-biomass/territories.json",
  soilgrids:ROOT+"DeltaX-EarthEngine/main/data/soilgrids/territories.json",
  areaBasis:ROOT+"DeltaX-MRV/main/engine/DeltaX-Master-Area-Basis.json",
  wdi:ROOT+"DeltaX-FinancialIntelligence/main/docs/data/wdi-snapshot.json",
